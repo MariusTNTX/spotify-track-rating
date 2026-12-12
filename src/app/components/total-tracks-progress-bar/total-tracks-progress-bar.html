@@ -1,5 +1,5 @@
-<app-progress-bar [percent]="percent"></app-progress-bar>
-<p class="label" [style.visibility]="remainingTracks ? 'visible' : 'hidden'">
+<app-progress-bar [percent]="percent" [disabled]="disabled"></app-progress-bar>
+<p class="label" [style.visibility]="remainingTracks ? 'visible' : 'hidden'" [class.disabled]="disabled">
   <span class="tracks">{{ remainingTracks || '?' }}</span>
   <span>canciones restantes</span>
 </p>

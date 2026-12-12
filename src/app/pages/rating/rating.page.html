@@ -1,11 +1,11 @@
 @let playbackState = spotifyData().playbackState;
 @let mainPlaylistData = spotifyData().mainPlaylistData;
-@let hasPendingRequests = spotifyData().hasPendingRequests;
 
 <main>
   <app-total-tracks-progress-bar 
     [percent]="mainPlaylistData?.playlistPercent || 0"
     [remainingTracks]="mainPlaylistData?.remainingTracks"
+    [disabled]="hasPendingRequests"
   ></app-total-tracks-progress-bar>
 
   <div class="variable-height-container">

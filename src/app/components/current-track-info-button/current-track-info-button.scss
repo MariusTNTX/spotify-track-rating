@@ -31,6 +31,20 @@
 
   .progress-button {
     overflow: hidden;
+
+    &:disabled {
+      color: var(--mat-button-outlined-disabled-label-text-color);
+      cursor: not-allowed;
+
+      .mdc-button__label,
+      mat-icon {
+        color: var(--mat-sys-outline-variant);
+      }
+
+      .progress-fill {
+        background-color: var(--mat-sys-surface-container-high);
+      }
+    }
   }
 
   .progress-fill {

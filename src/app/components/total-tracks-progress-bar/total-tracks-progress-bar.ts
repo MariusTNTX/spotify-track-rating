@@ -10,4 +10,5 @@ import { ProgressBar } from '../../shared/progress-bar/progress-bar';
 export class TotalTracksProgressBar {
   @Input() percent: number = 0;
   @Input() remainingTracks?: number;
+  @Input() disabled: boolean = false;
 }

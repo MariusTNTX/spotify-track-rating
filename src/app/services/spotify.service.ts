@@ -5,12 +5,12 @@ import { ApiService } from './api.service';
 import { FeedbackService } from './feedback.service';
 import { TrackObject } from '../models/spotify-objects.model';
 import { TimerService } from './timer.service';
+import { LoadingService } from './loading.service';
 
 export interface SpotifyData {
   playbackState: PlaybackState | null,
   mainPlaylistData: PlaylistData | null,
-  queueData: TrackObject[],
-  hasPendingRequests: boolean
+  queueData: TrackObject[]
 }
 
 @Injectable({
@@ -20,11 +20,11 @@ export class SpotifyService implements OnDestroy {
   private readonly apiService = inject(ApiService);
   private readonly feedbackService = inject(FeedbackService);
   private readonly timerService = inject(TimerService);
+  private readonly loadingService = inject(LoadingService);
 
   private playbackState: WritableSignal<PlaybackState | null> = signal(null);
   private mainPlaylistData: WritableSignal<PlaylistData | null> = signal(null);
   private queueData: WritableSignal<TrackObject[]> = signal([]);
-  private hasPendingRequests: WritableSignal<boolean> = signal(false);
 
   private calculatedPlaybackState: Signal<PlaybackState | null> = computed(() => this.playbackState() !== null ? {
     ...this.playbackState(),
@@ -39,8 +39,7 @@ export class SpotifyService implements OnDestroy {
   public spotifyData: Signal<SpotifyData> = computed((): SpotifyData => ({
     playbackState: this.calculatedPlaybackState(),
     mainPlaylistData: this.calculatedMainPlaylistData(),
-    queueData: this.queueData(),
-    hasPendingRequests: this.hasPendingRequests(),
+    queueData: this.queueData()
   }));
 
   private intervalSubscription: Subscription | null = null;
@@ -164,12 +163,12 @@ export class SpotifyService implements OnDestroy {
   }
 
   private concatWithDelay(endpoints: Observable<unknown>[], ms: number = 300): Observable<unknown> {
-    this.hasPendingRequests.set(true);
+    this.loadingService.initRequest();
     return concat(
       ...endpoints.map((endpoint, index) =>
         index === 0 ? endpoint : timer(ms).pipe(switchMap(() => endpoint)),
       ),
-    ).pipe(finalize(() => this.hasPendingRequests.set(false)));
+    ).pipe(finalize(() => this.loadingService.finishRequest()));
   }
 
   private initTrackTimer(): void {

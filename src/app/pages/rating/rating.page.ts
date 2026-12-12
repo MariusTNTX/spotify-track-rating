@@ -6,6 +6,7 @@ import { CurrentTrackInfoSheet } from '../../components/current-track-info-sheet
 import { CurrentTrackInfoButton } from '../../components/current-track-info-button/current-track-info-button';
 import { PlaybackActionsMenu } from '../../components/playback-actions-menu/playback-actions-menu';
 import { RatingLevels } from '../../models/custom-interfaces.model';
+import { LoadingService } from '../../services/loading.service';
 
 @Component({
   selector: 'app-rating-page.page',
@@ -15,9 +16,14 @@ import { RatingLevels } from '../../models/custom-interfaces.model';
 })
 export class RatingPage {
   private spotifyService = inject(SpotifyService);
+  private loadingService = inject(LoadingService);
 
   public spotifyData = this.spotifyService.spotifyData;
   public showTrackSheet: boolean = false;
+
+  get hasPendingRequests(): boolean {
+    return this.loadingService.hasPendingRequests();
+  }
 
   public moveTrackToPlaylist(ratingLevel: RatingLevels): void {
     const trackId = this.spotifyData().playbackState?.trackId;

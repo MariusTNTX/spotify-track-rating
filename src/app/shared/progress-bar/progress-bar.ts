@@ -8,4 +8,5 @@ import { Component, Input } from '@angular/core';
 })
 export class ProgressBar {
   @Input() percent?: number = 0;
+  @Input() disabled: boolean = false;
 }
