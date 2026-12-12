@@ -1,16 +1,13 @@
 import { HttpClient } from '@angular/common/http';
-import { DestroyRef, inject, Injectable, Signal } from '@angular/core';
+import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, EMPTY, from, map, Observable, of } from 'rxjs';
+import { bufferCount, catchError, EMPTY, finalize, from, map, Observable, of, tap } from 'rxjs';
+import { ApiTokenResponse } from '../models/spotify-responses.model';
 import { ConfigService } from './config.service';
-import { StorageService } from './storage.service';
 import { SpotifyService } from './spotify.service';
-
-interface SpotifyApiTokenResponse {
-  access_token: string,
-  token_type: 'Bearer',
-  expires_in: number
-}
+import { AccessTokenData, StorageService } from './storage.service';
+import { TimerService } from './timer.service';
+import { TokenService } from './token.service';
 
 @Injectable({
   providedIn: 'root',
@@ -21,33 +18,70 @@ export class OauthService {
   private readonly storageService = inject(StorageService);
   private readonly spotifyService = inject(SpotifyService);
   private readonly destroyRef = inject(DestroyRef);
-
+  private readonly timerService = inject(TimerService);
+  private readonly tokenService = inject(TokenService);
+  
   private readonly config = this.configService.getConfig();
   private readonly endpoints = this.configService.getEndpoints();
+  
+  private isManagingOAuth = false;
+
+  constructor() {
+    this.timerService.interval$
+      .pipe(bufferCount(4), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (!this.tokenService.getValidAccessTokenData()) {
+          this.manageOAuth();
+          return;
+        }
+      });
+  }
+
+  public refreshAccessToken(): void {
+    this.tokenService.removeAccessTokenData();
+    this.manageOAuth();
+  }
 
   public manageOAuth(): void {
-    const urlParams = new URLSearchParams(window.location.search);
-    const code = urlParams.get('code');
-    const accessToken = this.storageService.getAccessToken();
+    if (this.isManagingOAuth) {
+      return;
+    }
 
-    if (!code && !accessToken) {
+    this.isManagingOAuth = true;
+    const code = this.getAuthCode();
+    const accessTokenData = this.tokenService.getValidAccessTokenData();
+
+    if (!code && !accessTokenData) {
       this.redirectToAuthCodeFlow(this.config().clientId)
-        .pipe(takeUntilDestroyed(this.destroyRef))
+        .pipe(
+          takeUntilDestroyed(this.destroyRef),
+          finalize(() => this.isManagingOAuth = false),
+        )
         .subscribe();
     } else {
-      const getAccessToken = accessToken ? of(accessToken) : this.getAccessTokenByCode(code!);
-      getAccessToken
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe((accessToken: string) => {
-          this.storageService.setAccessToken(accessToken);
+      const getAccessTokenData = accessTokenData ? of(accessTokenData) : this.getAccessTokenByCode(code!);
+      getAccessTokenData
+        .pipe(
+          takeUntilDestroyed(this.destroyRef),
+          finalize(() => this.isManagingOAuth = false),
+        )
+        .subscribe((token: AccessTokenData) => {
+          this.tokenService.setAccessTokenData(token);
           this.spotifyService.getSpotifyData();
         });
     }
   }
 
-  public refreshAccessToken(): void {
-    this.storageService.removeAccessToken();
-    this.manageOAuth();
+  private getAuthCode(): string | null {
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlCode = urlParams?.get('code');
+    if(urlCode) {
+      this.storageService.setAuthorizationCode(urlCode)
+      const currentUrl = new URL(window.location.href);
+      currentUrl.search = '';
+      window.history.replaceState(window.history.state, '', currentUrl.href);
+    }
+    return this.storageService.getAuthorizationCode();
   }
 
   private redirectToAuthCodeFlow(clientId: string): Observable<void> {
@@ -68,20 +102,30 @@ export class OauthService {
     );
   }
 
-  private getAccessTokenByCode(code: string): Observable<string> {
+  private getAccessTokenByCode(code: string): Observable<AccessTokenData> {
     const verifier = this.storageService.getVerifier();
+    const clientId = this.config().clientId;
+    const redirectUri = this.config().redirectUri;
+
+    if(!code || !verifier || !clientId || !redirectUri) {
+      return EMPTY;
+    }
 
     const params = new URLSearchParams();
-    params.append('client_id', this.config().clientId);
+    params.append('client_id', clientId);
     params.append('grant_type', 'authorization_code');
     params.append('code', code);
-    params.append('redirect_uri', this.config().redirectUri || '');
-    params.append('code_verifier', verifier!);
+    params.append('redirect_uri', redirectUri);
+    params.append('code_verifier', verifier);
 
     const endpoint = this.endpoints().getApiToken;
 
-    return this.http.post<SpotifyApiTokenResponse>(endpoint.getUrl(), params.toString(), endpoint.options).pipe(
-      map((response) => response.access_token),
+    return this.http.post<ApiTokenResponse>(endpoint.getUrl(), params.toString(), endpoint.options).pipe(
+      tap(() => {
+        this.storageService.removeVerifier();
+        this.storageService.removeAuthorizationCode();
+      }),
+      map((response) => this.tokenService.setRawAccessTokenData(response)),
       catchError(() => EMPTY),
     );
   }

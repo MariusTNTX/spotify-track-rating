@@ -1,5 +1,11 @@
 import { SpotifyActions, SpotifyContext, SpotifyDevice, TrackObject } from "./spotify-objects.model";
 
+export interface ApiTokenResponse {
+  access_token: string,
+  token_type: 'Bearer',
+  expires_in: number
+}
+
 export interface PlaybackStateResponse {
   device: SpotifyDevice,
   repeat_state: string,

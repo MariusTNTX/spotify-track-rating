@@ -1,9 +1,10 @@
 import { computed, inject, Injectable, OnDestroy, Signal, signal, WritableSignal } from '@angular/core';
-import { concat, finalize, interval, map, Observable, Subscription, switchMap, tap, timer } from 'rxjs';
+import { concat, finalize, map, Observable, Subscription, switchMap, tap, timer } from 'rxjs';
 import { PlaybackState, PlaylistData, RatingLevels } from '../models/custom-interfaces.model';
 import { ApiService } from './api.service';
 import { FeedbackService } from './feedback.service';
 import { TrackObject } from '../models/spotify-objects.model';
+import { TimerService } from './timer.service';
 
 export interface SpotifyData {
   playbackState: PlaybackState | null,
@@ -18,6 +19,7 @@ export interface SpotifyData {
 export class SpotifyService implements OnDestroy {
   private readonly apiService = inject(ApiService);
   private readonly feedbackService = inject(FeedbackService);
+  private readonly timerService = inject(TimerService);
 
   private playbackState: WritableSignal<PlaybackState | null> = signal(null);
   private mainPlaylistData: WritableSignal<PlaylistData | null> = signal(null);
@@ -41,8 +43,6 @@ export class SpotifyService implements OnDestroy {
     hasPendingRequests: this.hasPendingRequests(),
   }));
 
-  private intervalMilliseconds: number = 250;
-  private interval$: Observable<number> = interval(this.intervalMilliseconds);
   private intervalSubscription: Subscription | null = null;
 
   public ngOnDestroy(): void {
@@ -174,7 +174,7 @@ export class SpotifyService implements OnDestroy {
     );
 
     if(this.intervalSubscription === null) {
-      this.intervalSubscription = this.interval$.subscribe(() => this.updateCurrentTrackMilliseconds());
+      this.intervalSubscription = this.timerService.interval$.subscribe(() => this.updateCurrentTrackMilliseconds());
     }
   }
 

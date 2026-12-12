@@ -41,7 +41,7 @@ export class ErrorInterceptorService implements HttpInterceptor {
 
           switch (error.status) {
             case 401:
-              this.storageService.removeAccessToken();
+              this.storageService.removeAccessTokenData();
               message = 'La sesión de Spotify ha caducado. Vuelve a iniciar sesión.';
               break;
             case 403:

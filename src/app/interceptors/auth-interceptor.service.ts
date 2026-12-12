@@ -1,13 +1,13 @@
 import { HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { StorageService } from '../services/storage.service';
+import { TokenService } from '../services/token.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthInterceptorService implements HttpInterceptor {
-  private storageService = inject(StorageService);
+  private tokenService = inject(TokenService);
 
   intercept(
     request: HttpRequest<unknown>,
@@ -17,7 +17,7 @@ export class AuthInterceptorService implements HttpInterceptor {
       return next.handle(request);
     }
 
-    const accessToken = this.storageService.getAccessToken();
+    const accessToken = this.tokenService.getValidAccessTokenData()?.accessToken;
     const authenticatedRequest = accessToken
       ? request.clone({
           setHeaders: {
