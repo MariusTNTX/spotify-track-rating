@@ -1,19 +1,79 @@
+@use 'sass:map';
+@use '@angular/material' as mat;
+
+:host {
+  display: block;
+  height: 100%;
+}
+
 .feedback {
-  margin-top: 20px;
-  padding: 12px;
-  border-radius: 4px;
+  height: inherit;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3rem;
+  padding: 2rem;
+  text-align: center;
 }
 
 .error {
-  background-color: #ffebee;
-  color: #c62828;
+  background-color: #{map.get(mat.$red-palette, 95)};
+  color: #{map.get(mat.$red-palette, 35)};
+}
+
+.error button {
+  --mat-button-filled-container-color: #{map.get(mat.$red-palette, error, 50)};
+  --mat-button-filled-label-text-color: #{map.get(mat.$red-palette, error, 95)};
 }
 
 .info {
-  background-color: #e8f5e9;
-  color: #2e7d32;
+  background-color: #{map.get(mat.$azure-palette, 95)};
+  color: #{map.get(mat.$azure-palette, 35)};
 }
 
-.detail {
-  margin-bottom: 0;
+.info button {
+  --mat-button-filled-container-color: #{map.get(mat.$azure-palette, 50)};
+  --mat-button-filled-label-text-color: #{map.get(mat.$azure-palette, 95)};
+}
+
+.success {
+  background-color: #{map.get(mat.$green-palette, 99)};
+  color: #{map.get(mat.$green-palette, 40)};
+}
+
+.success button {
+  --mat-button-filled-container-color: #{map.get(mat.$green-palette, 60)};
+  --mat-button-filled-label-text-color: #{map.get(mat.$green-palette, 99)};
+}
+
+.feedback-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.feedback-buttons {
+  height: 10rem;
+}
+
+.feedback-icon {
+  flex: 0 0 auto;
+  width: 4rem;
+  height: 4rem;
+  font-size: 4rem;
+}
+
+.feedback-title {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.5;
+}
+
+.feedback-subtitle {
+  font-size: 1.2rem;
+  margin: 0;
+  overflow-wrap: anywhere;
 }

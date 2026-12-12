@@ -2,13 +2,20 @@
   class="feedback"
   [class.error]="feedback.type === 'error'"
   [class.info]="feedback.type === 'info'"
-  [attr.role]="feedback.type === 'error' ? 'alert' : 'status'"
+  [class.success]="feedback.type === 'success'"
 >
-  <strong>{{ feedback.type === 'error' ? 'Error:' : 'Información:' }}</strong>
-  {{ feedback.message }}
-  @if (feedback.detail) {
-    <p class="detail">{{ feedback.detail }}</p>
-  }
-</div>
+  <div class="feedback-content">
+    <mat-icon class="feedback-icon" aria-hidden="true">{{ feedbackIcon }}</mat-icon>
+    <h1 class="feedback-title">{{ feedback.customMessage }}</h1>
 
-<button matButton (click)="refreshAccessToken()">Refrescar Access Token</button>
+    @if (feedback.type === 'error' || feedback.serverMessage) {
+      <p class="feedback-subtitle">
+        {{ feedback.serverMessage || 'No hay mensaje del servidor.' }}
+      </p>
+    }
+  </div>
+
+  <div class="feedback-buttons">
+    <button matButton="filled" (click)="refresh()">REFRESCAR</button>
+  </div>
+</div>

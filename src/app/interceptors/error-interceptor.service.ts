@@ -37,26 +37,26 @@ export class ErrorInterceptorService implements HttpInterceptor {
     return next.handle(requestWithoutErrorMessage).pipe(
       catchError((error: unknown) => {
         if (error instanceof HttpErrorResponse && error.status >= 400) {
-          let message = 'Error desconocido al comunicarse con Spotify.';
+          let customMessage = 'Error desconocido al comunicarse con Spotify.';
 
           switch (error.status) {
             case 401:
               this.storageService.removeAccessTokenData();
-              message = 'La sesión de Spotify ha caducado. Vuelve a iniciar sesión.';
+              customMessage = 'La sesión de Spotify ha caducado. Vuelve a iniciar sesión.';
               break;
             case 403:
-              message = 'Spotify ha denegado el acceso a este recurso.';
+              customMessage = 'Spotify ha denegado el acceso a este recurso.';
               break;
             case 429:
-              message = 'Se han realizado demasiadas solicitudes a Spotify. Inténtalo más tarde.';
+              customMessage = 'Se han realizado demasiadas solicitudes a Spotify. Inténtalo más tarde.';
               break;
             default:
               if (error.status >= 500 && error.status < 600) {
-                message = 'Spotify no está disponible temporalmente. Inténtalo más tarde.';
+                customMessage = 'Spotify no está disponible temporalmente. Inténtalo más tarde.';
               }
           }
 
-          this.feedbackService.showError(error, message, requestErrorMessage ?? undefined);
+          this.feedbackService.showError(error, customMessage, requestErrorMessage ?? undefined);
         }
 
         return throwError(() => error);

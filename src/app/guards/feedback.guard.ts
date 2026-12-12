@@ -1,16 +1,17 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { isFeedbackData } from '../services/feedback.service';
+import { FeedbackService } from '../services/feedback.service';
 
 export const feedbackGuard: CanActivateFn = () => {
   const router = inject(Router);
+  const feedbackService = inject(FeedbackService);
   const navigationState =
     router.getCurrentNavigation()?.extras.state ?? window.history.state;
 
   if (
     typeof navigationState === 'object' &&
     navigationState !== null &&
-    isFeedbackData(navigationState['feedback'])
+    feedbackService.isValidFeedbackData(navigationState['feedback'])
   ) {
     return true;
   }

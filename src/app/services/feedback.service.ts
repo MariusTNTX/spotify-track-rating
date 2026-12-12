@@ -4,19 +4,8 @@ import { Router } from '@angular/router';
 
 export interface FeedbackData {
   type: 'error' | 'info' | 'success';
-  message: string;
-  detail?: string;
-}
-
-export function isFeedbackData(value: unknown): value is FeedbackData {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'type' in value &&
-    (value.type === 'error' || value.type === 'info' || value.type === 'success') &&
-    'message' in value &&
-    typeof value.message === 'string'
-  );
+  customMessage: string;
+  serverMessage?: string;
 }
 
 @Injectable({
@@ -25,14 +14,30 @@ export function isFeedbackData(value: unknown): value is FeedbackData {
 export class FeedbackService {
   private router = inject(Router);
 
-  public showError(error: HttpErrorResponse, message: string, detail?: string): void {
-    console.error(`Error: ${message}`, error);
-    this.navigateToFeedback({ type: 'error', message, detail });
+  public showError(error: HttpErrorResponse, customMessage: string, serverMessage?: string): void {
+    console.error(`Error: ${customMessage}`, error);
+    this.navigateToFeedback({ type: 'error', customMessage, serverMessage });
   }
 
-  public showInfo(message: string, detail?: string): void {
-    console.info(`Info: ${message}`);
-    this.navigateToFeedback({ type: 'info', message, detail });
+  public showInfo(customMessage: string, serverMessage?: string): void {
+    console.info(`Info: ${customMessage}`);
+    this.navigateToFeedback({ type: 'info', customMessage, serverMessage });
+  }
+
+  public showSuccess(customMessage: string, serverMessage?: string): void {
+    console.log(`Success: ${customMessage}`);
+    this.navigateToFeedback({ type: 'success', customMessage, serverMessage });
+  }
+
+  public isValidFeedbackData(value: unknown): value is FeedbackData {
+    return (
+      typeof value === 'object' &&
+      value !== null &&
+      'type' in value &&
+      (value.type === 'error' || value.type === 'info' || value.type === 'success') &&
+      'customMessage' in value &&
+      typeof value.customMessage === 'string'
+    );
   }
 
   private navigateToFeedback(feedback: FeedbackData): void {

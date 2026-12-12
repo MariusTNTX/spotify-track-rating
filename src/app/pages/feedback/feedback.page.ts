@@ -1,62 +1,69 @@
 import { Component, inject } from '@angular/core';
-import { NavigationEnd, Router } from '@angular/router';
-import { FeedbackData, isFeedbackData } from '../../services/feedback.service';
-import { OauthService } from '../../services/oauth.service';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { NavigationEnd, Router } from '@angular/router';
 import { filter, take } from 'rxjs';
+import { FeedbackData, FeedbackService } from '../../services/feedback.service';
 
 @Component({
   selector: 'app-feedback-page.page',
-  imports: [MatButtonModule],
+  imports: [MatButtonModule, MatIconModule],
   templateUrl: './feedback.page.html',
   styleUrl: './feedback.page.scss',
 })
 export class FeedbackPage {
-  private router = inject(Router);
-  private oauthService = inject(OauthService);
+  private readonly router = inject(Router);
+  private readonly feedbackService = inject(FeedbackService);
+  private readonly navigationState =
+    this.router.getCurrentNavigation()?.extras.state ?? window.history.state;
 
-  public feedback = this.getFeedbackData(
-    this.router.getCurrentNavigation()?.extras.state?.['feedback'] ??
-      window.history.state?.feedback,
-  );
+  public readonly feedback = this.normalizeFeedbackData(this.navigationState?.['feedback']);
 
   constructor() {
-    const navigationState =
-      this.router.getCurrentNavigation()?.extras.state ?? window.history.state;
-
-    if (
-      typeof navigationState === 'object' &&
-      navigationState !== null &&
-      isFeedbackData(navigationState['feedback'])
-    ) {
-      this.router.events
-        .pipe(
-          filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-          take(1),
-        )
-        .subscribe(() => {
-          const state = { ...window.history.state };
-          Reflect.deleteProperty(state, 'feedback');
-          window.history.replaceState(state, '');
-        });
+    if (this.feedbackService.isValidFeedbackData(this.navigationState?.['feedback'])) {
+      this.clearFeedbackFromHistoryAfterNavigation();
     }
   }
 
-  private getFeedbackData(value: unknown): FeedbackData {
-    if (isFeedbackData(value)) {
+  get feedbackIcon(): string {
+    switch (this.feedback.type) {
+      case 'success': return 'check_circle';
+      case 'error': return 'cancel';
+      case 'info': return 'info';
+      default: return 'help';
+    }
+  }
+
+  public refresh(): void {
+    window.location.reload();
+  }
+
+  private normalizeFeedbackData(value: unknown): FeedbackData {
+    if (this.feedbackService.isValidFeedbackData(value)) {
       return {
         type: value.type,
-        message: value.message,
-        ...('detail' in value && typeof value.detail === 'string'
-          ? { detail: value.detail }
+        customMessage: value.customMessage,
+        ...('serverMessage' in value && typeof value.serverMessage === 'string'
+          ? { serverMessage: value.serverMessage }
           : {}),
       };
     }
 
-    return { type: 'info', message: 'No hay información disponible.' };
+    return { type: 'info', customMessage: 'No hay información disponible.' };
   }
 
-  refreshAccessToken(): void {
-    this.oauthService.refreshAccessToken();
+  private clearFeedbackFromHistoryAfterNavigation(): void {
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        take(1),
+      )
+      .subscribe(() => this.clearFeedbackFromHistoryState());
+  }
+
+  private clearFeedbackFromHistoryState(): void {
+    const historyState = { ...window.history.state };
+    Reflect.deleteProperty(historyState, 'feedback');
+    window.history.replaceState(historyState, '');
   }
 }
