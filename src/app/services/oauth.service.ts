@@ -8,6 +8,7 @@ import { SpotifyService } from './spotify.service';
 import { AccessTokenData, StorageService } from './storage.service';
 import { TimerService } from './timer.service';
 import { TokenService } from './token.service';
+import { LoadingService } from './loading.service';
 
 @Injectable({
   providedIn: 'root',
@@ -20,17 +21,18 @@ export class OauthService {
   private readonly destroyRef = inject(DestroyRef);
   private readonly timerService = inject(TimerService);
   private readonly tokenService = inject(TokenService);
-  
+  private readonly loadingService = inject(LoadingService);
+
   private readonly config = this.configService.getConfig();
   private readonly endpoints = this.configService.getEndpoints();
-  
+
   private isManagingOAuth = false;
 
   constructor() {
     this.timerService.interval$
       .pipe(bufferCount(4), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        if (!this.tokenService.getValidAccessTokenData()) {
+        if (!this.tokenService.getValidAccessTokenData() && !this.loadingService.hasPendingRequests()) {
           this.manageOAuth();
           return;
         }
