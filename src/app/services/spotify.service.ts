@@ -132,6 +132,12 @@ export class SpotifyService implements OnDestroy {
   }
 
   private updateNextTrackStateWithQueueData(options?: { updateRemainingTracks: boolean }): void {
+    const remainingTracks = this.mainPlaylistData()?.remainingTracks;
+    if(options?.updateRemainingTracks && remainingTracks !== undefined && remainingTracks <= 0) {
+      this.feedbackService.showSuccess('No hay más canciones en la lista de reproducción principal.');
+      return;
+    }
+
     const queueTracks = this.queueData();
     const track = queueTracks.length > 0 ? queueTracks[0] : undefined;
     if(track) {
@@ -246,7 +252,10 @@ export class SpotifyService implements OnDestroy {
           totalTracks: response.description ? parseInt(response.description) : 0,
           playlistPercent: 0
         })),
-        tap(data => this.mainPlaylistData.set(data))
+        tap(data => this.mainPlaylistData.set(data)),
+        tap(data => data.remainingTracks === 0 && 
+          this.feedbackService.showSuccess('No hay más canciones en la lista de reproducción principal.')
+        ),
       );
   }
 
